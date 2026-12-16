@@ -144,3 +144,36 @@ PostgreSQL bağlantı bilgileri ortam değişkenleri üzerinden alınabilir. Ger
 ## Geliştirici
 
 GitHub: https://github.com/erdemcode
+
+## API Endpointleri
+
+Projede Flask kullanarak aşağıdaki API endpointlerini oluşturdum.
+
+| Endpoint | Method | Açıklama |
+|---|---|---|
+| `/` | GET | Ana web arayüzünü açar. |
+| `/tahmin` | POST | Veritabanında kayıtlı müşterinin ayrılma tahminini yapar. |
+| `/yeni-musteri-tahmin` | POST | Formdan girilen yeni müşteri bilgileriyle tahmin yapar. |
+| `/api/metrics` | GET | Model performans metriklerini JSON formatında döndürür. |
+| `/apidocs/` | GET | Swagger API dokümantasyonunu açar. |
+
+### API Dokümantasyonu
+
+Swagger arayüzüne aşağıdaki adres üzerinden erişilebilir:
+
+http://localhost:5000/apidocs/
+
+## Docker ile Çalıştırma
+
+Projede Flask uygulamasını Docker kullanarak çalıştırdım.
+
+PostgreSQL veritabanı `my-postgres` isimli ayrı bir Docker konteynerinde çalışmaktadır. Flask uygulamasını ise Docker Compose ile başlattım.
+
+Öncelikle proje klasöründe `.env` dosyası oluşturdum ve veritabanı şifresini aşağıdaki şekilde tanımladım:
+
+DB_PASSWORD=POSTGRESQL_SIFRENIZ
+
+Daha sonra Flask uygulamasını aşağıdaki komutlarla başlattım:
+
+```bash
+docker compose up --build -d
