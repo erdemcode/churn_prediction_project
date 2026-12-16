@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    container_name: churn-api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: host.docker.internal
+      DB_PORT: "5432"
+      DB_NAME: churn_prediction_db
+      DB_USER: churn_app
+      DB_PASSWORD: ${DB_PASSWORD}

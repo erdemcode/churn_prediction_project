@@ -1,4 +1,3 @@
-
 import psycopg
 from getpass import getpass
 
@@ -22,3 +21,6 @@ with psycopg.connect(
         sonuc = imlec.fetchone()
 
         print("Toplam musteri sayisi:", sonuc[0])
+
+# cd C:\Users\MEK\churn_prediction_project
+# .\.venv\Scripts\python.exe .\baglanti_test.py

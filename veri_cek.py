@@ -1,6 +1,6 @@
-
 import psycopg
 import pandas as pd
+import joblib
 from getpass import getpass
 
 # PostgreSQL sifresini al
@@ -118,6 +118,9 @@ model = Pipeline([
 
 # Modeli egit
 model.fit(X_train, y_train)
+
+# Egitilmis modeli dosyaya kaydet
+joblib.dump(model, "churn_model.pkl")
 
 # Test verileriyle tahmin yap
 tahminler = model.predict(X_test)

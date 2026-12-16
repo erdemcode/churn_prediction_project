@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Müşteri Kaybı Tahmin Sistemi</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            width: 380px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e293b;
+            font-size: 23px;
+        }
+
+        p {
+            text-align: center;
+            color: #64748b;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            box-sizing: border-box;
+            border-radius: 6px;
+        }
+
+        input {
+            border: 1px solid #cbd5e1;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #sonuc {
+            margin-top: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Müşteri Kaybı Tahmin Sistemi</h1>
+
+    <p>Müşterinin ayrılma olasılığını öğrenin.</p>
+
+    <input
+        type="text"
+        id="customer_id"
+        placeholder="Müşteri numarasını girin"
+    >
+
+    <button onclick="tahminYap()">Tahmin Et</button>
+
+    <div id="sonuc"></div>
+
+</div>
+
+<script>
+async function tahminYap() {
+
+    const customer_id = document.getElementById("customer_id").value.trim();
+    const sonuc = document.getElementById("sonuc");
+
+    if (!customer_id) {
+        sonuc.innerText = "Lütfen müşteri numarası girin.";
+        return;
+    }
+
+    sonuc.innerText = "Tahmin yapılıyor...";
+
+    try {
+        const response = await fetch("/tahmin", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                customer_id: customer_id
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            sonuc.innerText = data.hata || "Bir hata oluştu.";
+            return;
+        }
+
+        sonuc.innerHTML =
+            "Tahmin: " + data.tahmin +
+            "<br>Ayrılma olasılığı: %" +
+            (data.ayrilma_olasiligi * 100).toFixed(2);
+
+    } catch (error) {
+        sonuc.innerText = "Sunucuya bağlanılamadı.";
+    }
+}
+</script>
+
+</body>
+</html>
