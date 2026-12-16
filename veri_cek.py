@@ -1,10 +1,29 @@
+
 import psycopg
 import pandas as pd
 import joblib
+import json
 from getpass import getpass
 
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    roc_curve,
+    roc_auc_score
+)
+
 # PostgreSQL sifresini al
-sifre = getpass("PostgreSQL sifrenizi girin: ")
+sifre = input("PostgreSQL sifrenizi girin: ")
+print("Sifre alindi.")
 
 # Veritabanina baglan
 with psycopg.connect(
@@ -62,8 +81,6 @@ print(df["churn"].value_counts())
 print("\nEksik toplam odeme:")
 print(df["total_charges"].isna().sum())
 
-from sklearn.model_selection import train_test_split
-
 # Ozellikler ve hedef degisken
 X = df.drop(columns=["customer_id", "churn"])
 y = df["churn"]
@@ -85,13 +102,6 @@ print(y_train.value_counts())
 
 print("\nTest hedef dagilimi:")
 print(y_test.value_counts())
-
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
 # Sayisal ve kategorik sutunlar
 sayisal = X_train.select_dtypes(include="number").columns
@@ -134,6 +144,36 @@ print("F1-Score:", round(f1_score(y_test, tahminler), 4))
 
 # Musterilerin ayrilma olasiliklarini hesapla
 olasiliklar = model.predict_proba(X_test)[:, 1]
+
+# Grafik ve dashboard verilerini hazirla
+cm = confusion_matrix(y_test, tahminler, labels=[0, 1])
+
+fpr, tpr, esikler = roc_curve(y_test, olasiliklar)
+
+grafik_verileri = {
+    "metrics": {
+        "accuracy": round(accuracy_score(y_test, tahminler), 4),
+        "precision": round(precision_score(y_test, tahminler), 4),
+        "recall": round(recall_score(y_test, tahminler), 4),
+        "f1_score": round(f1_score(y_test, tahminler), 4),
+        "roc_auc": round(roc_auc_score(y_test, olasiliklar), 4)
+    },
+    "confusion_matrix": cm.tolist(),
+    "roc_curve": {
+        "fpr": fpr.tolist(),
+        "tpr": tpr.tolist()
+    },
+    "churn_distribution": {
+        "not_churned": int((df["churn"] == 0).sum()),
+        "churned": int((df["churn"] == 1).sum())
+    }
+}
+
+# Grafik verilerini JSON dosyasina kaydet
+with open("model_metrics.json", "w", encoding="utf-8") as dosya:
+    json.dump(grafik_verileri, dosya, ensure_ascii=False, indent=4)
+
+print("\nDashboard grafik verileri kaydedildi.")
 
 # Veritabanina kaydedilecek sonuclari hazirla
 kayitlar = []

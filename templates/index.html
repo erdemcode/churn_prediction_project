@@ -6,52 +6,147 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Müşteri Kaybı Tahmin Sistemi</title>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
+            padding: 30px;
             font-family: Arial, sans-serif;
             background: #f1f5f9;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
+            color: #1e293b;
         }
 
         .container {
-            background: white;
-            padding: 35px;
-            border-radius: 12px;
-            width: 380px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            margin: auto;
         }
 
-        h1 {
-            text-align: center;
-            color: #1e293b;
-            font-size: 23px;
+        header {
+            margin-bottom: 30px;
         }
 
-        p {
-            text-align: center;
+        header h1 {
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        header p {
             color: #64748b;
         }
 
-        input, button {
-            width: 100%;
-            padding: 12px;
-            margin-top: 15px;
-            box-sizing: border-box;
-            border-radius: 6px;
+        .section-title {
+            margin: 30px 0 15px;
+            font-size: 21px;
         }
 
-        input {
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+        }
+
+        .metric-card, .card, .prediction-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .metric-card h3 {
+            margin: 0 0 12px;
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .metric-value {
+            font-size: 27px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .matrix {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        .matrix th, .matrix td {
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .matrix th {
+            background: #f8fafc;
+        }
+
+        .matrix td {
+            font-size: 22px;
+            font-weight: bold;
+            background: #eff6ff;
+        }
+
+        .matrix-info {
+            margin-top: 15px;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .prediction-card {
+            max-width: 600px;
+            margin: 20px auto 40px;
+        }
+
+        .prediction-card h2 {
+            margin-top: 0;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            margin-top: 7px;
             border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+            background: white;
+        }
+
+        label {
+            display: block;
+            margin-top: 14px;
+            font-size: 14px;
+            color: #334155;
         }
 
         button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
             background: #2563eb;
             color: white;
             border: none;
+            border-radius: 7px;
             cursor: pointer;
             font-size: 16px;
         }
@@ -60,10 +155,54 @@
             background: #1d4ed8;
         }
 
-        #sonuc {
+        #sonuc, #yeniMusteriSonuc {
             margin-top: 20px;
             text-align: center;
             font-weight: bold;
+            line-height: 1.8;
+        }
+
+        .loading {
+            color: #64748b;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 35px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 900px) {
+            .metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 15px;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 23px;
+            }
         }
     </style>
 </head>
@@ -72,34 +211,465 @@
 
 <div class="container">
 
-    <h1>Müşteri Kaybı Tahmin Sistemi</h1>
+    <header>
+        <h1>Müşteri Kaybı Tahmin Sistemi</h1>
+        <p>Makine öğrenmesi modeli performans ve analiz paneli</p>
+    </header>
 
-    <p>Müşterinin ayrılma olasılığını öğrenin.</p>
+    <h2 class="section-title">Model Performans Metrikleri</h2>
 
-    <input
-        type="text"
-        id="customer_id"
-        placeholder="Müşteri numarasını girin"
-    >
+    <div class="metrics">
+        <div class="metric-card">
+            <h3>Accuracy</h3>
+            <div class="metric-value" id="accuracy">--</div>
+        </div>
 
-    <button onclick="tahminYap()">Tahmin Et</button>
+        <div class="metric-card">
+            <h3>Precision</h3>
+            <div class="metric-value" id="precision">--</div>
+        </div>
 
-    <div id="sonuc"></div>
+        <div class="metric-card">
+            <h3>Recall</h3>
+            <div class="metric-value" id="recall">--</div>
+        </div>
+
+        <div class="metric-card">
+            <h3>F1 Score</h3>
+            <div class="metric-value" id="f1">--</div>
+        </div>
+
+        <div class="metric-card">
+            <h3>ROC-AUC</h3>
+            <div class="metric-value" id="roc_auc">--</div>
+        </div>
+    </div>
+
+    <h2 class="section-title">Model ve Veri Analizi</h2>
+
+    <div class="charts">
+
+        <div class="card">
+            <h3>Model Performansı</h3>
+            <div class="chart-container">
+                <canvas id="metricsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Müşteri Kaybı Dağılımı</h3>
+            <div class="chart-container">
+                <canvas id="churnChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>ROC Curve</h3>
+            <div class="chart-container">
+                <canvas id="rocChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Confusion Matrix</h3>
+
+            <table class="matrix">
+                <tr>
+                    <th></th>
+                    <th>Tahmin: Ayrılmadı</th>
+                    <th>Tahmin: Ayrıldı</th>
+                </tr>
+
+                <tr>
+                    <th>Gerçek: Ayrılmadı</th>
+                    <td id="tn">--</td>
+                    <td id="fp">--</td>
+                </tr>
+
+                <tr>
+                    <th>Gerçek: Ayrıldı</th>
+                    <td id="fn">--</td>
+                    <td id="tp">--</td>
+                </tr>
+            </table>
+
+            <div class="matrix-info">
+                TN: Doğru şekilde ayrılmadı tahmini<br>
+                FP: Ayrılmadığı hâlde ayrılacak tahmini<br>
+                FN: Ayrılacağı hâlde ayrılmayacak tahmini<br>
+                TP: Doğru şekilde ayrılacak tahmini
+            </div>
+        </div>
+
+    </div>
+
+    <h2 class="section-title">Müşteri Tahmini</h2>
+
+    <div class="prediction-card">
+        <h2>Mevcut Müşteri Tahmini</h2>
+        <p>Müşteri numarasını girerek ayrılma olasılığını öğrenin.</p>
+
+        <input
+            type="text"
+            id="customer_id"
+            placeholder="Örnek: 7590-VHVEG"
+        >
+
+        <button type="button" onclick="tahminYap()">Tahmin Et</button>
+
+        <div id="sonuc"></div>
+    </div>
+
+    <div class="prediction-card">
+        <h2>Yeni Müşteri Tahmini</h2>
+        <p>Müşteri bilgilerini girerek ayrılma olasılığını hesaplayın.</p>
+
+        <form id="yeniMusteriForm">
+
+            <label>Cinsiyet</label>
+            <select name="gender" required>
+                <option value="Female">Kadın</option>
+                <option value="Male">Erkek</option>
+            </select>
+
+            <label>65 yaş üstü mü?</label>
+            <select name="senior_citizen" required>
+                <option value="0">Hayır</option>
+                <option value="1">Evet</option>
+            </select>
+
+            <label>Eşi / partneri var mı?</label>
+            <select name="partner" required>
+                <option value="Yes">Evet</option>
+                <option value="No">Hayır</option>
+            </select>
+
+            <label>Bakmakla yükümlü olduğu kişi var mı?</label>
+            <select name="dependents" required>
+                <option value="Yes">Evet</option>
+                <option value="No">Hayır</option>
+            </select>
+
+            <label>Müşteri kaç aydır hizmet alıyor?</label>
+            <input type="number" name="tenure" min="0" max="100" required>
+
+            <label>Telefon hizmeti var mı?</label>
+            <select name="phone_service" required>
+                <option value="Yes">Evet</option>
+                <option value="No">Hayır</option>
+            </select>
+
+            <label>Birden fazla telefon hattı</label>
+            <select name="multiple_lines" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No phone service">Telefon hizmeti yok</option>
+            </select>
+
+            <label>İnternet hizmeti</label>
+            <select name="internet_service" required>
+                <option value="DSL">DSL</option>
+                <option value="Fiber optic">Fiber optic</option>
+                <option value="No">Yok</option>
+            </select>
+
+            <label>Online güvenlik</label>
+            <select name="online_security" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No internet service">İnternet hizmeti yok</option>
+            </select>
+
+            <label>Online yedekleme</label>
+            <select name="online_backup" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No internet service">İnternet hizmeti yok</option>
+            </select>
+
+            <label>Cihaz koruma</label>
+            <select name="device_protection" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No internet service">İnternet hizmeti yok</option>
+            </select>
+
+            <label>Teknik destek</label>
+            <select name="tech_support" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No internet service">İnternet hizmeti yok</option>
+            </select>
+
+            <label>Televizyon yayını</label>
+            <select name="streaming_tv" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No internet service">İnternet hizmeti yok</option>
+            </select>
+
+            <label>Film yayını</label>
+            <select name="streaming_movies" required>
+                <option value="No">Hayır</option>
+                <option value="Yes">Evet</option>
+                <option value="No internet service">İnternet hizmeti yok</option>
+            </select>
+
+            <label>Sözleşme türü</label>
+            <select name="contract" required>
+                <option value="Month-to-month">Aylık</option>
+                <option value="One year">1 yıllık</option>
+                <option value="Two year">2 yıllık</option>
+            </select>
+
+            <label>Kağıtsız fatura</label>
+            <select name="paperless_billing" required>
+                <option value="Yes">Evet</option>
+                <option value="No">Hayır</option>
+            </select>
+
+            <label>Ödeme yöntemi</label>
+            <select name="payment_method" required>
+                <option value="Electronic check">Elektronik çek</option>
+                <option value="Mailed check">Postayla çek</option>
+                <option value="Bank transfer (automatic)">Otomatik banka transferi</option>
+                <option value="Credit card (automatic)">Otomatik kredi kartı</option>
+            </select>
+
+            <label>Aylık ücret</label>
+            <input
+                type="number"
+                name="monthly_charges"
+                min="0"
+                step="0.01"
+                required
+            >
+
+            <label>Toplam ücret</label>
+            <input
+                type="number"
+                name="total_charges"
+                min="0"
+                step="0.01"
+                required
+            >
+
+            <button type="submit">Yeni Müşteri İçin Tahmin Yap</button>
+
+        </form>
+
+        <div id="yeniMusteriSonuc"></div>
+    </div>
+
+    <footer>
+        PostgreSQL ve Makine Öğrenmesi ile Müşteri Kaybı Tahmin Sistemi
+    </footer>
 
 </div>
 
 <script>
-async function tahminYap() {
+let metricsChart;
+let churnChart;
+let rocChart;
 
-    const customer_id = document.getElementById("customer_id").value.trim();
+// Dashboard verilerini API üzerinden getir
+async function grafikleriYukle() {
+    try {
+        const response = await fetch("/api/metrics");
+
+        if (!response.ok) {
+            throw new Error("Model verileri alınamadı.");
+        }
+
+        const data = await response.json();
+        const m = data.metrics || data.metrikler || {};
+
+        const accuracy = Number(m.accuracy ?? m["doğruluk"]);
+        const precision = Number(m.precision ?? m["hassasiyet"]);
+        const recall = Number(m.recall ?? m["geri çağırma"]);
+        const f1 = Number(m.f1_score);
+        const auc = Number(m.roc_auc);
+
+        document.getElementById("accuracy").innerText = yuzde(accuracy);
+        document.getElementById("precision").innerText = yuzde(precision);
+        document.getElementById("recall").innerText = yuzde(recall);
+        document.getElementById("f1").innerText = yuzde(f1);
+        document.getElementById("roc_auc").innerText = yuzde(auc);
+
+        // Model performans grafiği
+        if ([accuracy, precision, recall, f1, auc].every(Number.isFinite)) {
+            metricsChart = new Chart(
+                document.getElementById("metricsChart"),
+                {
+                    type: "bar",
+                    data: {
+                        labels: [
+                            "Accuracy",
+                            "Precision",
+                            "Recall",
+                            "F1 Score",
+                            "ROC-AUC"
+                        ],
+                        datasets: [{
+                            label: "Model Performansı",
+                            data: [accuracy, precision, recall, f1, auc],
+                            backgroundColor: [
+                                "#2563eb",
+                                "#0d9488",
+                                "#f59e0b",
+                                "#8b5cf6",
+                                "#ec4899"
+                            ],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 1
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Müşteri kaybı dağılımı
+        const dagilim = data.churn_distribution || {};
+
+        const ayrilan = Number(
+            dagilim.churned ??
+            dagilim["çalkalandı"] ??
+            dagilim["ayrılan"] ??
+            0
+        );
+
+        const ayrilmayan = Number(dagilim.not_churned ?? 0);
+
+        churnChart = new Chart(
+            document.getElementById("churnChart"),
+            {
+                type: "doughnut",
+                data: {
+                    labels: ["Ayrılan Müşteriler", "Ayrılmayan Müşteriler"],
+                    datasets: [{
+                        data: [ayrilan, ayrilmayan],
+                        backgroundColor: ["#ef4444", "#2563eb"]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            }
+        );
+
+        // ROC Curve
+        const roc = data.roc_curve;
+
+        if (roc && roc.fpr && roc.tpr) {
+            const rocPoints = roc.fpr.map((x, i) => ({
+                x: x,
+                y: roc.tpr[i]
+            }));
+
+            rocChart = new Chart(
+                document.getElementById("rocChart"),
+                {
+                    type: "line",
+                    data: {
+                        datasets: [
+                            {
+                                label: "ROC Curve",
+                                data: rocPoints,
+                                borderColor: "#2563eb",
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                fill: false
+                            },
+                            {
+                                label: "Rastgele Tahmin",
+                                data: [
+                                    {x: 0, y: 0},
+                                    {x: 1, y: 1}
+                                ],
+                                borderColor: "#94a3b8",
+                                borderDash: [6, 6],
+                                pointRadius: 0,
+                                borderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: "linear",
+                                min: 0,
+                                max: 1,
+                                title: {
+                                    display: true,
+                                    text: "False Positive Rate"
+                                }
+                            },
+                            y: {
+                                min: 0,
+                                max: 1,
+                                title: {
+                                    display: true,
+                                    text: "True Positive Rate"
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Confusion Matrix
+        const cm = data.confusion_matrix;
+
+        if (cm && cm.length >= 2) {
+            document.getElementById("tn").innerText = cm[0][0];
+            document.getElementById("fp").innerText = cm[0][1];
+            document.getElementById("fn").innerText = cm[1][0];
+            document.getElementById("tp").innerText = cm[1][1];
+        }
+
+    } catch (error) {
+        console.error("Dashboard hatası:", error);
+        document.getElementById("accuracy").innerText = "Hata";
+    }
+}
+
+// Değeri yüzde formatına dönüştür
+function yuzde(deger) {
+    if (!Number.isFinite(Number(deger))) {
+        return "--";
+    }
+
+    return "%" + (Number(deger) * 100).toFixed(2);
+}
+
+// Mevcut müşteri numarasıyla tahmin
+async function tahminYap() {
+    const customer_id =
+        document.getElementById("customer_id").value.trim();
+
     const sonuc = document.getElementById("sonuc");
 
     if (!customer_id) {
         sonuc.innerText = "Lütfen müşteri numarası girin.";
+        sonuc.className = "error";
         return;
     }
 
     sonuc.innerText = "Tahmin yapılıyor...";
+    sonuc.className = "loading";
 
     try {
         const response = await fetch("/tahmin", {
@@ -116,18 +686,78 @@ async function tahminYap() {
 
         if (!response.ok) {
             sonuc.innerText = data.hata || "Bir hata oluştu.";
+            sonuc.className = "error";
             return;
         }
 
         sonuc.innerHTML =
             "Tahmin: " + data.tahmin +
             "<br>Ayrılma olasılığı: %" +
-            (data.ayrilma_olasiligi * 100).toFixed(2);
+            (Number(data.ayrilma_olasiligi) * 100).toFixed(2);
+
+        sonuc.className = "success";
 
     } catch (error) {
+        console.error(error);
         sonuc.innerText = "Sunucuya bağlanılamadı.";
+        sonuc.className = "error";
     }
 }
+
+// Yeni müşteri formundan tahmin al
+document.getElementById("yeniMusteriForm").addEventListener(
+    "submit",
+    async function(event) {
+        event.preventDefault();
+
+        const form = this;
+        const sonuc = document.getElementById("yeniMusteriSonuc");
+        const formData = new FormData(form);
+        const veri = Object.fromEntries(formData.entries());
+
+        // Sayısal alanları sayıya dönüştür
+        veri.senior_citizen = Number(veri.senior_citizen);
+        veri.tenure = Number(veri.tenure);
+        veri.monthly_charges = Number(veri.monthly_charges);
+        veri.total_charges = Number(veri.total_charges);
+
+        sonuc.innerText = "Tahmin yapılıyor...";
+        sonuc.className = "loading";
+
+        try {
+            const response = await fetch("/yeni-musteri-tahmin", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(veri)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                sonuc.innerText = data.hata || "Tahmin sırasında hata oluştu.";
+                sonuc.className = "error";
+                return;
+            }
+
+            sonuc.innerHTML =
+                "Tahmin: " + data.tahmin +
+                "<br>Ayrılma olasılığı: %" +
+                (Number(data.ayrilma_olasiligi) * 100).toFixed(2);
+
+            sonuc.className = "success";
+
+        } catch (error) {
+            console.error("Yeni müşteri tahmin hatası:", error);
+            sonuc.innerText = "Sunucuya bağlanılamadı.";
+            sonuc.className = "error";
+        }
+    }
+);
+
+// Sayfa açıldığında dashboard verilerini yükle
+grafikleriYukle();
 </script>
 
 </body>
